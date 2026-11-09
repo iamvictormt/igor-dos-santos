@@ -9,8 +9,7 @@ import { getYouTubeId, videos, type Video } from '@/lib/videography';
 export function VideographyContent() {
   const [selectedVideo, setSelectedVideo] = useState<Video | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
-  // Keep the currently private clip marked while the first live status check runs.
-  const [privateVideoIds, setPrivateVideoIds] = useState<Set<string>>(() => new Set(['ZyLjXfduHEQ']));
+  const [privateVideoIds, setPrivateVideoIds] = useState<Set<string>>(() => new Set());
 
   useEffect(() => {
     let isActive = true;
