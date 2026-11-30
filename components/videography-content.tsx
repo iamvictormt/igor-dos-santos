@@ -51,6 +51,16 @@ export function VideographyContent() {
     return videoId ? `https://img.youtube.com/vi/${videoId}/maxresdefault.jpg` : '/placeholder.svg';
   };
 
+  // Nem todo vídeo tem capa em maxres; desce para a próxima resolução disponível.
+  const thumbnailQualities = ['maxresdefault', 'sddefault', 'hqdefault', 'mqdefault'];
+  const fallbackThumbnail = (img: HTMLImageElement, videoId: string | null) => {
+    if (!videoId) return;
+    const current = thumbnailQualities.findIndex((quality) => img.src.includes(`/${quality}.jpg`));
+    if (current === -1) return;
+    const next = thumbnailQualities[current + 1];
+    img.src = next ? `https://img.youtube.com/vi/${videoId}/${next}.jpg` : '/placeholder.svg';
+  };
+
   const handlePlayVideo = (video: Video) => {
     setSelectedVideo(video);
     setIsPlaying(true);
@@ -93,6 +103,12 @@ export function VideographyContent() {
                   src={isUpcoming ? '/indisponivel.webp' : getYouTubeThumbnail(video.youtubeUrl)}
                   alt={`${video.title}${isUpcoming ? ' — estreia em breve' : ''}`}
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
+                  onLoad={(event) => {
+                    // YouTube devolve um placeholder cinza de 120x90 quando a resolução pedida não existe.
+                    const img = event.currentTarget;
+                    if (img.naturalWidth <= 120) fallbackThumbnail(img, videoId);
+                  }}
+                  onError={(event) => fallbackThumbnail(event.currentTarget, videoId)}
                 />
                 {isUpcoming ? (
                   <div className="absolute inset-0 bg-black/10 flex items-center justify-center">

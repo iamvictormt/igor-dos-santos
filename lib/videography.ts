@@ -6,8 +6,9 @@ export type Video = {
 
 export const videos: Video[] = [
   { id: 16, title: 'Tamanho de Um Rei', youtubeUrl: 'https://youtu.be/ZyLjXfduHEQ?si=N34duMah5VnkJZyx' },
-  { id: 1, title: 'Outras Histórias', youtubeUrl: 'https://youtu.be/uLmp1D1tFfE?is=OFgPcrRXkil82tJ0' },
   { id: 2, title: 'Silêncio Ensurdecedor', youtubeUrl: 'https://youtu.be/GZ0DGvkg4us?si=-z3MiY824eoyNj_L' },
+  { id: 1, title: 'Outras Histórias Vol 1', youtubeUrl: 'https://youtu.be/uLmp1D1tFfE?is=OFgPcrRXkil82tJ0' },
+  { id: 17, title: 'Outras Histórias Vol 2', youtubeUrl: 'https://youtu.be/HxokVTcBVC4?si=ko5si5fk5Ppq9JmG' },
   { id: 3, title: 'Voar', youtubeUrl: 'https://youtu.be/YD1hsoXfhM0?si=l6HXWEhYCE3V3f39' },
   { id: 4, title: 'Bem Vindo a Sua Vida', youtubeUrl: 'https://youtu.be/VKGK59I-bps?si=xgvjsEV-GvBUabAQ' },
   { id: 5, title: 'Auto Intitulada', youtubeUrl: 'https://youtu.be/xMrRriRhO_U?si=EMD3VSevmsXZgpmo' },
