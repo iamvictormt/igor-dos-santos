@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Play, ExternalLink, X } from 'lucide-react';
@@ -46,21 +46,6 @@ export function VideographyContent() {
     };
   }, []);
 
-  const getYouTubeThumbnail = (url: string) => {
-    const videoId = getYouTubeId(url);
-    return videoId ? `https://img.youtube.com/vi/${videoId}/maxresdefault.jpg` : '/placeholder.svg';
-  };
-
-  // Nem todo vídeo tem capa em maxres; desce para a próxima resolução disponível.
-  const thumbnailQualities = ['maxresdefault', 'sddefault', 'hqdefault', 'mqdefault'];
-  const fallbackThumbnail = (img: HTMLImageElement, videoId: string | null) => {
-    if (!videoId) return;
-    const current = thumbnailQualities.findIndex((quality) => img.src.includes(`/${quality}.jpg`));
-    if (current === -1) return;
-    const next = thumbnailQualities[current + 1];
-    img.src = next ? `https://img.youtube.com/vi/${videoId}/${next}.jpg` : '/placeholder.svg';
-  };
-
   const handlePlayVideo = (video: Video) => {
     setSelectedVideo(video);
     setIsPlaying(true);
@@ -99,17 +84,15 @@ export function VideographyContent() {
                 className="group overflow-hidden border-0 bg-muted/30 hover:bg-muted/50 transition-all duration-300"
               >
               <div className="relative aspect-video overflow-hidden">
-                <img
-                  src={isUpcoming ? '/indisponivel.webp' : getYouTubeThumbnail(video.youtubeUrl)}
-                  alt={`${video.title}${isUpcoming ? ' — estreia em breve' : ''}`}
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
-                  onLoad={(event) => {
-                    // YouTube devolve um placeholder cinza de 120x90 quando a resolução pedida não existe.
-                    const img = event.currentTarget;
-                    if (img.naturalWidth <= 120) fallbackThumbnail(img, videoId);
-                  }}
-                  onError={(event) => fallbackThumbnail(event.currentTarget, videoId)}
-                />
+                {isUpcoming ? (
+                  <img
+                    src="/indisponivel.webp"
+                    alt={`${video.title} — estreia em breve`}
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
+                  />
+                ) : (
+                  <YouTubeThumbnail videoId={videoId} title={video.title} />
+                )}
                 {isUpcoming ? (
                   <div className="absolute inset-0 bg-black/10 flex items-center justify-center">
                     <span className="bg-white px-5 py-2 text-sm font-medium text-black">Estreia em breve</span>
@@ -192,5 +175,50 @@ export function VideographyContent() {
         )}
       </div>
     </section>
+  );
+}
+
+// Nem todo vídeo tem capa em maxres; desce para a próxima resolução disponível.
+const THUMBNAIL_QUALITIES = ['maxresdefault', 'sddefault', 'hqdefault', 'mqdefault'];
+
+function YouTubeThumbnail({ videoId, title }: { videoId: string | null; title: string }) {
+  const [qualityIndex, setQualityIndex] = useState(0);
+  const imgRef = useRef<HTMLImageElement>(null);
+
+  const src =
+    videoId && qualityIndex < THUMBNAIL_QUALITIES.length
+      ? `https://img.youtube.com/vi/${videoId}/${THUMBNAIL_QUALITIES[qualityIndex]}.jpg`
+      : '/placeholder.svg';
+
+  // YouTube devolve um placeholder cinza de 120x90 quando a resolução pedida não existe.
+  const checkedSrc = useRef<string | null>(null);
+  const goToNextQuality = () => {
+    // onLoad e o useEffect podem ver a mesma imagem; só avança uma vez por src.
+    if (checkedSrc.current === src || src === '/placeholder.svg') return;
+    checkedSrc.current = src;
+    setQualityIndex((index) => index + 1);
+  };
+  const checkImage = (img: HTMLImageElement) => {
+    if (img.naturalWidth > 0 && img.naturalWidth <= 120) goToNextQuality();
+  };
+
+  // A imagem pode terminar de carregar antes do React hidratar a página, e aí onLoad/onError não disparam.
+  useEffect(() => {
+    const img = imgRef.current;
+    if (!img || !img.complete) return;
+    if (img.naturalWidth === 0) goToNextQuality();
+    else checkImage(img);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [src]);
+
+  return (
+    <img
+      ref={imgRef}
+      src={src}
+      alt={title}
+      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
+      onLoad={(event) => checkImage(event.currentTarget)}
+      onError={goToNextQuality}
+    />
   );
 }
